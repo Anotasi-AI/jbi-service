@@ -55,7 +55,10 @@ class UtteranceCorrection(BaseModel):
     def validate_timestamps(self):
         # A MERGED row was swallowed whole by the sentence before it, so it has no
         # span of its own left and the start < end rule does not apply to it.
-        if self.status == "MERGED":
+        # A FAILED row can carry the same inverted span: cropping a swallowed
+        # sentence fails and replaces MERGED with FAILED. Rejecting it would make
+        # the whole segment unreadable and unsaveable.
+        if self.status in ("MERGED", "FAILED"):
             return self
         if self.start >= self.end:
             raise ValueError("Start must be less than end")
